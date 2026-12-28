@@ -45,6 +45,7 @@ def divide(fields):
     return True, fields
 
 def define_word(fields):
+    # FIXME
     del fields[0]
     return True, fields
 
