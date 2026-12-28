@@ -50,7 +50,6 @@ def define_word(fields):
     name = ""
     definition = ""
     for field in fields.copy():
-        # print(f"{field=}")
         del fields[0]
         if field == ';':
             break
@@ -101,6 +100,9 @@ def number(fields):
 def process(fields):
     if (word := Native_words.get(fields[0])) != None:
         return word(fields)
+    if (word := Defined_words.get(fields[0])) != None:
+        word_fields = word.split(None)
+        return process(word_fields)
     # no word matching fields[0] is defined; is fields[0] a number?
     ret,fields = number(fields)
     if ret != True:
