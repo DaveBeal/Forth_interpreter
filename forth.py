@@ -1,7 +1,6 @@
-
 Stack = []
 
-Defined_words = {}
+User_defined_words = {}
 
 def check_stack(n):
     if (ret := len(Stack) < n):
@@ -11,7 +10,7 @@ def check_stack(n):
 def pop_and_display(fields):
     if check_stack(1) != True:
         return False,fields
-    print(f"{Stack.pop()}", end="")
+    print(f"{Stack.pop()} ", end="")
     del fields[0]
     return True, fields
 
@@ -45,6 +44,78 @@ def divide(fields):
     del fields[0]
     return True, fields
 
+def modulus(fields):
+    if check_stack(2) != True:
+        return False,fields
+    divisor = Stack.pop()
+    dividend = Stack.pop()
+    Stack.append(dividend % divisor)
+    del fields[0]
+    return True, fields
+
+def divide_w_rem(fields):
+    if check_stack(2) != True:
+        return False,fields
+    divisor = Stack.pop()
+    dividend = Stack.pop()
+    Stack.append(dividend % divisor)
+    Stack.append(dividend // divisor)
+    del fields[0]
+    return True, fields
+
+def swap(fields):
+    if check_stack(2) != True:
+        return False,fields
+    top = Stack.pop()
+    ntop = Stack.pop()
+    Stack.append(top)
+    Stack.append(ntop)
+    del fields[0]
+    return True, fields
+
+def duplicate(fields):
+    if check_stack(1) != True:
+        return False,fields
+    Stack.append(Stack[-1])
+    del fields[0]
+    return True, fields
+
+def over(fields):
+    if check_stack(2) != True:
+        return False,fields
+    Stack.append(Stack[-2])
+    del fields[0]
+    return True, fields
+
+def rotate(fields):
+    if check_stack(3) != True:
+        return False,fields
+    Stack.append(Stack[-3])
+    del Stack[-4]
+    del fields[0]
+    return True, fields
+
+def drop(fields):
+    if check_stack(1) != True:
+        return False,fields
+    Stack.pop()
+    del fields[0]
+    return True, fields
+
+def display_string(fields):
+    del fields[0]
+    output = ""
+    for s in fields.copy():
+        del fields[0]
+        if s == '"':
+            break;
+        output += (s + " ")
+    else:
+        print("Error: no closing '\"' in string")
+        return False, fields
+    print(output, end="")
+    return True, fields
+
 def define_word(fields):
     del fields[0]
     name = ""
@@ -60,7 +131,7 @@ def define_word(fields):
     else:
         print("Error: no ';' in word definition")
         return False, fields
-    Defined_words[name] = definition
+    User_defined_words[name] = definition
     return True, fields
 
 def display_stack(fields):
@@ -72,7 +143,7 @@ def display_stack(fields):
 def display_words(fields):
     for x in Native_words:
         print(f"{x} ", end="")
-    for x in Defined_words:
+    for x in User_defined_words:
         print(f"{x} ", end="")
     del fields[0]
     return True, fields
@@ -83,6 +154,14 @@ Native_words = {
         , "-"     : subtract         \
         , "*"     : multiply         \
         , "/"     : divide           \
+        , "MOD"   : modulus          \
+        , "/MOD"  : divide_w_rem     \
+        , "SWAP"  : swap             \
+        , "DUP"   : duplicate        \
+        , "OVER"  : over             \
+        , "ROT"   : rotate           \
+        , "DROP"  : drop             \
+        , '."'    : display_string   \
         , ":"     : define_word      \
         , ".s"    : display_stack    \
         , "WORDS" : display_words    \
@@ -100,13 +179,12 @@ def number(fields):
 def process(fields):
     if (word := Native_words.get(fields[0])) != None:
         return word(fields)
-    if (word := Defined_words.get(fields[0])) != None:
-        word_fields = word.split(None)
-        return process(word_fields)
+    if (word := User_defined_words.get(fields[0])) != None:
+        return process(word.split(None))
     # no word matching fields[0] is defined; is fields[0] a number?
     ret,fields = number(fields)
     if ret != True:
-        print(f"Error: '{fields[0]}' is neither a number nor a defined word")
+        print(f"Error: '{fields[0]}' is neither an integer nor a defined word")
         del fields[0]
     return ret,fields
 
