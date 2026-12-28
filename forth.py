@@ -1,6 +1,7 @@
-import sys
 
 Stack = []
+
+Defined_words = {}
 
 def check_stack(n):
     if (ret := len(Stack) < n):
@@ -45,8 +46,22 @@ def divide(fields):
     return True, fields
 
 def define_word(fields):
-    # FIXME
     del fields[0]
+    name = ""
+    definition = ""
+    for field in fields.copy():
+        # print(f"{field=}")
+        del fields[0]
+        if field == ';':
+            break
+        if len(name) == 0:
+            name = field
+        else:
+            definition += (field + " ")
+    else:
+        print("Error: no ';' in word definition")
+        return False, fields
+    Defined_words[name] = definition
     return True, fields
 
 def display_stack(fields):
@@ -55,14 +70,23 @@ def display_stack(fields):
     del fields[0]
     return True, fields
 
-Words = {
-          "."  : pop_and_display  \
-        , "+"  : add              \
-        , "-"  : subtract         \
-        , "*"  : multiply         \
-        , "/"  : divide           \
-        , ":"  : define_word      \
-        , ".s" : display_stack    \
+def display_words(fields):
+    for x in Native_words:
+        print(f"{x} ", end="")
+    for x in Defined_words:
+        print(f"{x} ", end="")
+    del fields[0]
+    return True, fields
+
+Native_words = {
+          "."     : pop_and_display  \
+        , "+"     : add              \
+        , "-"     : subtract         \
+        , "*"     : multiply         \
+        , "/"     : divide           \
+        , ":"     : define_word      \
+        , ".s"    : display_stack    \
+        , "WORDS" : display_words    \
         }
 
 def number(fields):
@@ -75,7 +99,7 @@ def number(fields):
     return True,fields
 
 def process(fields):
-    if (word := Words.get(fields[0])) != None:
+    if (word := Native_words.get(fields[0])) != None:
         return word(fields)
     # no word matching fields[0] is defined; is fields[0] a number?
     ret,fields = number(fields)
@@ -91,7 +115,7 @@ def main():
         while len(fields) > 0:
            ret,fields = process(fields)
            if ret != True:
-                break
+                break   # something failed
         if ret == True:
             print(" ok")
 
