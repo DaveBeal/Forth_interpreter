@@ -1,3 +1,6 @@
+FORTH_TRUE = -1
+FORTH_FALSE = 0
+
 Stack = []
 
 User_defined_words = {}
@@ -63,43 +66,107 @@ def divide_w_rem(fields):
     del fields[0]
     return True, fields
 
+def equal(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] == Stack[-1]):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
+def not_equal(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] != Stack[-1]):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
+def less_than(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] < Stack[-1]):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
+def greater_than(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] > Stack[-1]):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
+def logic_and(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] == FORTH_TRUE) and (Stack[-1] == FORTH_TRUE):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
+def logic_or(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if (Stack[-2] == FORTH_TRUE) or (Stack[-1] == FORTH_TRUE):
+        Stack.append(FORTH_TRUE)
+    else:
+        Stack.append(FORTH_FALSE)
+    del Stack[-3:-1]
+    return True, fields
+
 def swap(fields):
     if check_stack(2) != True:
         return False,fields
-    top = Stack.pop()
-    ntop = Stack.pop()
-    Stack.append(top)
-    Stack.append(ntop)
     del fields[0]
+    Stack.append(Stack[-2])
+    del Stack[-3]
     return True, fields
 
 def duplicate(fields):
     if check_stack(1) != True:
         return False,fields
-    Stack.append(Stack[-1])
     del fields[0]
+    Stack.append(Stack[-1])
     return True, fields
 
 def over(fields):
     if check_stack(2) != True:
         return False,fields
-    Stack.append(Stack[-2])
     del fields[0]
+    Stack.append(Stack[-2])
     return True, fields
 
 def rotate(fields):
     if check_stack(3) != True:
         return False,fields
+    del fields[0]
     Stack.append(Stack[-3])
     del Stack[-4]
-    del fields[0]
     return True, fields
 
 def drop(fields):
     if check_stack(1) != True:
         return False,fields
-    Stack.pop()
     del fields[0]
+    Stack.pop()
     return True, fields
 
 def display_string(fields):
@@ -134,37 +201,66 @@ def define_word(fields):
     User_defined_words[name] = definition
     return True, fields
 
-def display_stack(fields):
-    for x in Stack:
-        print(f"{x} ", end="")
+def forget(fields):
+    del fields[0]
+    try:
+        del User_defined_words[fields[0]]
+    except KeyError:
+        print(f"Error: user-defined word '{fields[0]}' not found")
     del fields[0]
     return True, fields
 
+def marker(fields):
+    del fields[0]
+    print("Word 'MARKER' not supported")
+    return False, fields
+
+def display_stack(fields):
+    del fields[0]
+    for x in Stack:
+        print(f"{x} ", end="")
+    return True, fields
+
 def display_words(fields):
+    del fields[0]
     for x in Native_words:
         print(f"{x} ", end="")
     for x in User_defined_words:
         print(f"{x} ", end="")
-    del fields[0]
     return True, fields
 
 Native_words = {
-          "."     : pop_and_display  \
-        , "+"     : add              \
-        , "-"     : subtract         \
-        , "*"     : multiply         \
-        , "/"     : divide           \
-        , "MOD"   : modulus          \
-        , "/MOD"  : divide_w_rem     \
-        , "SWAP"  : swap             \
-        , "DUP"   : duplicate        \
-        , "OVER"  : over             \
-        , "ROT"   : rotate           \
-        , "DROP"  : drop             \
-        , '."'    : display_string   \
-        , ":"     : define_word      \
-        , ".s"    : display_stack    \
-        , "WORDS" : display_words    \
+        # Integer arithmetic
+          "+"        : add              \
+        , "-"        : subtract         \
+        , "*"        : multiply         \
+        , "/"        : divide           \
+        , "MOD"      : modulus          \
+        , "/MOD"     : divide_w_rem     \
+        # Comparison
+        , "="        : equal            \
+        , "<>"       : not_equal        \
+        , "<"        : less_than        \
+        , ">"        : greater_than     \
+        # Logic
+        , "AND"      : logic_and        \
+        , "OR"       : logic_or         \
+        # Stack manipulation
+        , "SWAP"     : swap             \
+        , "DUP"      : duplicate        \
+        , "OVER"     : over             \
+        , "ROT"      : rotate           \
+        , "DROP"     : drop             \
+        # Displaying
+        , "."        : pop_and_display  \
+        , '."'       : display_string   \
+        # Word definition
+        , ":"        : define_word      \
+        , "FORGET"   : forget           \
+        , "MARKER"   : marker           \
+        # Debugging
+        , ".s"       : display_stack    \
+        , "WORDS"    : display_words    \
         }
 
 def number(fields):
