@@ -1,4 +1,4 @@
-FORTH_TRUE = -1
+FORTH_TRUE = -1   # Actually, Forth considers any non-zero value to be TRUE
 FORTH_FALSE = 0
 
 Stack = []
@@ -15,28 +15,28 @@ def pop_and_display(fields):
         return False,fields
     print(f"{Stack.pop()} ", end="")
     del fields[0]
-    return True, fields
+    return True,fields
 
 def add(fields):
     if check_stack(2) != True:
         return False,fields
     Stack.append(Stack.pop() + Stack.pop())
     del fields[0]
-    return True, fields
+    return True,fields
 
 def subtract(fields):
     if check_stack(2) != True:
         return False,fields
     Stack.append(-(Stack.pop() - Stack.pop()))
     del fields[0]
-    return True, fields
+    return True,fields
 
 def multiply(fields):
     if check_stack(2) != True:
         return False,fields
     Stack.append(Stack.pop() * Stack.pop())
     del fields[0]
-    return True, fields
+    return True,fields
 
 def divide(fields):
     if check_stack(2) != True:
@@ -45,7 +45,7 @@ def divide(fields):
     dividend = Stack.pop()
     Stack.append(dividend // divisor)
     del fields[0]
-    return True, fields
+    return True,fields
 
 def modulus(fields):
     if check_stack(2) != True:
@@ -54,7 +54,7 @@ def modulus(fields):
     dividend = Stack.pop()
     Stack.append(dividend % divisor)
     del fields[0]
-    return True, fields
+    return True,fields
 
 def divide_w_rem(fields):
     if check_stack(2) != True:
@@ -64,7 +64,7 @@ def divide_w_rem(fields):
     Stack.append(dividend % divisor)
     Stack.append(dividend // divisor)
     del fields[0]
-    return True, fields
+    return True,fields
 
 def equal(fields):
     if check_stack(2) != True:
@@ -75,7 +75,7 @@ def equal(fields):
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
 
 def not_equal(fields):
     if check_stack(2) != True:
@@ -86,7 +86,7 @@ def not_equal(fields):
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
 
 def less_than(fields):
     if check_stack(2) != True:
@@ -97,7 +97,7 @@ def less_than(fields):
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
 
 def greater_than(fields):
     if check_stack(2) != True:
@@ -108,29 +108,82 @@ def greater_than(fields):
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
 
+def logic_true(fields):
+    del fields[0]
+    Stack.append(FORTH_TRUE)
+    return True,fields
+
+def logic_false(fields):
+    del fields[0]
+    Stack.append(FORTH_FALSE)
+    return True,fields
+
+# In logic operations, always test for FORTH_FALSE (0), because Forth considers all non-zero values to be TRUE
 def logic_and(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] == FORTH_TRUE) and (Stack[-1] == FORTH_TRUE):
+    if (Stack[-2] != FORTH_FALSE) and (Stack[-1] != FORTH_FALSE):
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
 
 def logic_or(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] == FORTH_TRUE) or (Stack[-1] == FORTH_TRUE):
+    if (Stack[-2] != FORTH_FALSE) or (Stack[-1] != FORTH_FALSE):
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
     del Stack[-3:-1]
-    return True, fields
+    return True,fields
+
+def logic_invert(fields):
+    if check_stack(1) != True:
+        return False,fields
+    del fields[0]
+    Stack.append(FORTH_FALSE if Stack.pop() != FORTH_FALSE else FORTH_TRUE)
+    return True,fields
+
+def if_cond(fields):
+    if check_stack(1) != True:
+        return False,fields
+    del fields[0]
+    predicate = []
+    for field in fields.copy():
+        del fields[0]
+        if field == 'THEN':
+            break
+        predicate.append(field)
+    else:
+        print("Error: no 'THEN' in IF")
+        return False,fields
+    if Stack.pop() != FORTH_FALSE:
+        return process(predicate)
+    return True,fields
+
+def abort_cond(fields):
+    if check_stack(1) != True:
+        return False,fields
+    del fields[0]
+    message = ""
+    for field in fields.copy():
+        del fields[0]
+        if field == '"':
+            break
+        message += (field + " ")
+    else:
+        print("Error: no trailing '\"' in ABORT\"")
+        return False,fields
+    if Stack.pop() != FORTH_FALSE:
+        Stack.clear()
+        print(message)
+    return True,fields
 
 def swap(fields):
     if check_stack(2) != True:
@@ -138,21 +191,21 @@ def swap(fields):
     del fields[0]
     Stack.append(Stack[-2])
     del Stack[-3]
-    return True, fields
+    return True,fields
 
 def duplicate(fields):
     if check_stack(1) != True:
         return False,fields
     del fields[0]
     Stack.append(Stack[-1])
-    return True, fields
+    return True,fields
 
 def over(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
     Stack.append(Stack[-2])
-    return True, fields
+    return True,fields
 
 def rotate(fields):
     if check_stack(3) != True:
@@ -160,14 +213,14 @@ def rotate(fields):
     del fields[0]
     Stack.append(Stack[-3])
     del Stack[-4]
-    return True, fields
+    return True,fields
 
 def drop(fields):
     if check_stack(1) != True:
         return False,fields
     del fields[0]
     Stack.pop()
-    return True, fields
+    return True,fields
 
 def display_string(fields):
     del fields[0]
@@ -181,7 +234,7 @@ def display_string(fields):
         print("Error: no closing '\"' in string")
         return False, fields
     print(output, end="")
-    return True, fields
+    return True,fields
 
 def define_word(fields):
     del fields[0]
@@ -197,9 +250,9 @@ def define_word(fields):
             definition += (field + " ")
     else:
         print("Error: no ';' in word definition")
-        return False, fields
+        return False,fields
     User_defined_words[name] = definition
-    return True, fields
+    return True,fields
 
 def forget(fields):
     del fields[0]
@@ -208,18 +261,18 @@ def forget(fields):
     except KeyError:
         print(f"Error: user-defined word '{fields[0]}' not found")
     del fields[0]
-    return True, fields
+    return True,fields
 
 def marker(fields):
     del fields[0]
     print("Word 'MARKER' not supported")
-    return False, fields
+    return False,fields
 
 def display_stack(fields):
     del fields[0]
     for x in Stack:
         print(f"{x} ", end="")
-    return True, fields
+    return True,fields
 
 def display_words(fields):
     del fields[0]
@@ -227,7 +280,7 @@ def display_words(fields):
         print(f"{x} ", end="")
     for x in User_defined_words:
         print(f"{x} ", end="")
-    return True, fields
+    return True,fields
 
 Native_words = {
         # Integer arithmetic
@@ -243,8 +296,14 @@ Native_words = {
         , "<"        : less_than        \
         , ">"        : greater_than     \
         # Logic
+        , "TRUE"     : logic_true       \
+        , "FALSE"    : logic_false      \
         , "AND"      : logic_and        \
         , "OR"       : logic_or         \
+        , "INVERT"   : logic_invert     \
+        # Conditional
+        , "IF"       : if_cond          \
+        , 'ABORT"'   : abort_cond       \
         # Stack manipulation
         , "SWAP"     : swap             \
         , "DUP"      : duplicate        \
