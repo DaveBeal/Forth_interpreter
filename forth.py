@@ -66,11 +66,46 @@ def divide_w_rem(fields):
     del fields[0]
     return True,fields
 
+def absolute(fields):
+    if check_stack(1) != True:
+        return False,fields
+    del fields[0]
+    n = Stack.pop()
+    Stack.append(n if n >= 0 else -n)
+    return True,fields
+
+def negate(fields):
+    if check_stack(1) != True:
+        return False,fields
+    del fields[0]
+    Stack.append(-(Stack.pop()))
+    return True,fields
+
+def minimum(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if Stack[-1] < Stack[-2]:
+        del Stack[-2]
+    else:
+        del Stack[-1]
+    return True,fields
+
+def maximum(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    if Stack[-1] > Stack[-2]:
+        del Stack[-2]
+    else:
+        del Stack[-1]
+    return True,fields
+
 def equal(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] == Stack[-1]):
+    if Stack[-2] == Stack[-1]:
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
@@ -81,7 +116,7 @@ def not_equal(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] != Stack[-1]):
+    if Stack[-2] != Stack[-1]:
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
@@ -92,7 +127,7 @@ def less_than(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] < Stack[-1]):
+    if Stack[-2] < Stack[-1]:
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
@@ -103,7 +138,7 @@ def greater_than(fields):
     if check_stack(2) != True:
         return False,fields
     del fields[0]
-    if (Stack[-2] > Stack[-1]):
+    if Stack[-2] > Stack[-1]:
         Stack.append(FORTH_TRUE)
     else:
         Stack.append(FORTH_FALSE)
@@ -333,6 +368,10 @@ Native_words = {
         , '/'        : divide           \
         , 'MOD'      : modulus          \
         , '/MOD'     : divide_w_rem     \
+        , 'ABS'      : absolute         \
+        , 'NEGATE'   : negate           \
+        , 'MIN'      : minimum          \
+        , 'MAX'      : maximum          \
         # Comparison
         , '='        : equal            \
         , '<>'       : not_equal        \
