@@ -259,7 +259,8 @@ def see(fields):
     if (word := User_defined_words.get(fields[0])) == None:
         print(f"Word '{fields[0]}' not defined")
         return False,fields
-    print(f"{fields[0]}: '{word}'")
+    print(f": {fields[0]}")
+    print(f"  {word} ;")
     del fields[0]
     return True,fields
 
