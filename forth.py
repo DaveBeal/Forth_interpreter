@@ -150,21 +150,36 @@ def logic_invert(fields):
     Stack.append(FORTH_FALSE if Stack.pop() != FORTH_FALSE else FORTH_TRUE)
     return True,fields
 
+# FIXME IF works; ELSE doesn't
 def if_cond(fields):
     if check_stack(1) != True:
         return False,fields
     del fields[0]
-    predicate = []
+    true_action = []
+    false_action = []
+    action = true_action
+    pending_thens = 1
     for field in fields.copy():
         del fields[0]
+        if field == 'ELSE':
+            action = false_action
+            pending_thens += 1
+            continue
         if field == 'THEN':
-            break
-        predicate.append(field)
+            pending_thens -= 1
+            if pending_thens == 0:
+                break
+        action.append(field)
     else:
         print("Error: no 'THEN' in IF")
         return False,fields
+    print(f"{true_action=}, {false_action=}, remaining {fields=}")
     if Stack.pop() != FORTH_FALSE:
-        return process(predicate)
+        return process(true_action)
+    """
+    else:
+        return process(false_action)
+    """
     return True,fields
 
 def abort_cond(fields):
@@ -236,6 +251,18 @@ def display_string(fields):
     print(output, end="")
     return True,fields
 
+def see(fields):
+    del fields[0]
+    if len(fields) == 0:
+        print("No word name specified")
+        return False,fields
+    if (word := User_defined_words.get(fields[0])) == None:
+        print(f"Word '{fields[0]}' not defined")
+        return False,fields
+    print(f"{fields[0]}: '{word}'")
+    del fields[0]
+    return True,fields
+
 def define_word(fields):
     del fields[0]
     name = ""
@@ -268,6 +295,21 @@ def marker(fields):
     print("Word 'MARKER' not supported")
     return False,fields
 
+def include(fields):
+    del fields[0]
+    if len(fields) == 0:
+        print(f"No file name specified")
+        return False,fields
+    try:
+        with open(fields[0], 'r') as file:
+            for line in file:
+                parse_line(line)
+    except FileNotFoundError:
+        print(f"File '{fields[0]}' not found")
+        return False,fields
+    del fields[0]
+    return True,fields
+
 def display_stack(fields):
     del fields[0]
     for x in Stack:
@@ -284,42 +326,45 @@ def display_words(fields):
 
 Native_words = {
         # Integer arithmetic
-          "+"        : add              \
-        , "-"        : subtract         \
-        , "*"        : multiply         \
-        , "/"        : divide           \
-        , "MOD"      : modulus          \
-        , "/MOD"     : divide_w_rem     \
+          '+'        : add              \
+        , '-'        : subtract         \
+        , '*'        : multiply         \
+        , '/'        : divide           \
+        , 'MOD'      : modulus          \
+        , '/MOD'     : divide_w_rem     \
         # Comparison
-        , "="        : equal            \
-        , "<>"       : not_equal        \
-        , "<"        : less_than        \
-        , ">"        : greater_than     \
+        , '='        : equal            \
+        , '<>'       : not_equal        \
+        , '<'        : less_than        \
+        , '>'        : greater_than     \
         # Logic
-        , "TRUE"     : logic_true       \
-        , "FALSE"    : logic_false      \
-        , "AND"      : logic_and        \
-        , "OR"       : logic_or         \
-        , "INVERT"   : logic_invert     \
+        , 'TRUE'     : logic_true       \
+        , 'FALSE'    : logic_false      \
+        , 'AND'      : logic_and        \
+        , 'OR'       : logic_or         \
+        , 'INVERT'   : logic_invert     \
         # Conditional
-        , "IF"       : if_cond          \
+        , 'IF'       : if_cond          \
         , 'ABORT"'   : abort_cond       \
         # Stack manipulation
-        , "SWAP"     : swap             \
-        , "DUP"      : duplicate        \
-        , "OVER"     : over             \
-        , "ROT"      : rotate           \
-        , "DROP"     : drop             \
+        , 'SWAP'     : swap             \
+        , 'DUP'      : duplicate        \
+        , 'OVER'     : over             \
+        , 'ROT'      : rotate           \
+        , 'DROP'     : drop             \
         # Displaying
-        , "."        : pop_and_display  \
+        , '.'        : pop_and_display  \
         , '."'       : display_string   \
+        , 'SEE'      : see              \
         # Word definition
-        , ":"        : define_word      \
-        , "FORGET"   : forget           \
-        , "MARKER"   : marker           \
+        , ':'        : define_word      \
+        , 'FORGET'   : forget           \
+        , 'MARKER'   : marker           \
+        # File I/O
+        , 'INCLUDE'  : include          \
         # Debugging
-        , ".s"       : display_stack    \
-        , "WORDS"    : display_words    \
+        , '.s'       : display_stack    \
+        , 'WORDS'    : display_words    \
         }
 
 def number(fields):
@@ -343,15 +388,18 @@ def process(fields):
         del fields[0]
     return ret,fields
 
+def parse_line(line):
+    fields = line.split(None)
+    ret = True
+    while len(fields) > 0:
+       ret,fields = process(fields)
+       if ret != True:
+            break   # something failed
+    return ret
+
 def main():
     while True:  
-        fields = input().split(None)
-        ret = True
-        while len(fields) > 0:
-           ret,fields = process(fields)
-           if ret != True:
-                break   # something failed
-        if ret == True:
+        if parse_line(input()) == True:
             print(" ok")
 
 if __name__ == "__main__":
