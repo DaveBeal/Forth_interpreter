@@ -185,7 +185,6 @@ def logic_invert(fields):
     Stack.append(FORTH_FALSE if Stack.pop() != FORTH_FALSE else FORTH_TRUE)
     return True,fields
 
-# FIXME IF works; ELSE doesn't
 def if_cond(fields):
     if check_stack(1) != True:
         return False,fields
@@ -193,29 +192,30 @@ def if_cond(fields):
     true_action = []
     false_action = []
     action = true_action
-    pending_thens = 1
+    if_count = 1    # keep track of nested IFs
     for field in fields.copy():
         del fields[0]
-        if field == 'ELSE':
-            action = false_action
-            pending_thens += 1
-            continue
-        if field == 'THEN':
-            pending_thens -= 1
-            if pending_thens == 0:
+        if field == 'IF':
+            if_count += 1
+        elif field == 'ELSE':
+            # does this ELSE match the current IF?
+            if if_count == 1:
+                # yes
+                action = false_action
+                continue
+        elif field == 'THEN':
+            if_count -= 1
+            # does this THEN match the current IF?
+            if if_count == 0:
+                # yes
                 break
         action.append(field)
     else:
         print("Error: no 'THEN' in IF")
         return False,fields
-    print(f"{true_action=}, {false_action=}, remaining {fields=}")
-    if Stack.pop() != FORTH_FALSE:
-        return process(true_action)
-    """
-    else:
-        return process(false_action)
-    """
-    return True,fields
+    # print(f"if_cond(): {true_action=}, {false_action=}, remaining {fields=}")
+    ret = parse_line(true_action if Stack.pop() != FORTH_FALSE else false_action)
+    return ret,fields
 
 def abort_cond(fields):
     if check_stack(1) != True:
@@ -339,7 +339,7 @@ def include(fields):
     try:
         with open(fields[0], 'r') as file:
             for line in file:
-                parse_line(line)
+                parse_line(line.split(None))
     except FileNotFoundError:
         print(f"File '{fields[0]}' not found")
         return False,fields
@@ -417,6 +417,7 @@ def number(fields):
     return True,fields
 
 def process(fields):
+    # print(f"process(): {fields=}")
     if (word := Native_words.get(fields[0])) != None:
         return word(fields)
     if (word := User_defined_words.get(fields[0])) != None:
@@ -428,8 +429,7 @@ def process(fields):
         del fields[0]
     return ret,fields
 
-def parse_line(line):
-    fields = line.split(None)
+def parse_line(fields):
     ret = True
     while len(fields) > 0:
        ret,fields = process(fields)
@@ -439,7 +439,7 @@ def parse_line(line):
 
 def main():
     while True:  
-        if parse_line(input()) == True:
+        if parse_line(input().split(None)) == True:
             print(" ok")
 
 if __name__ == "__main__":
