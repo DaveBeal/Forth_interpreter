@@ -213,7 +213,7 @@ def if_cond(fields):
     else:
         print("Error: no 'THEN' in IF")
         return False,fields
-    # print(f"if_cond(): {true_action=}, {false_action=}, remaining {fields=}")
+    print(f"if_cond(): {true_action=}, {false_action=}, remaining {fields=}")
     ret = parse_line(true_action if Stack.pop() != FORTH_FALSE else false_action)
     return ret,fields
 
@@ -234,6 +234,31 @@ def abort_cond(fields):
         Stack.clear()
         print(message)
     return True,fields
+
+def do_loop(fields):
+    if check_stack(2) != True:
+        return False,fields
+    del fields[0]
+    start_ix = Stack.pop()
+    end_ix = Stack.pop()
+    body = []
+    do_count = 1    # keep track of nested DOs
+    for field in fields.copy():
+        del fields[0]
+        if field == 'DO':
+            do_count += 1
+        elif field == 'LOOP':
+            # does this LOOP go with the current DO?
+            if (do_count := do_count - 1) == 0:
+                # yes
+                break
+        body.append(field)
+    else:
+        print("No matching 'LOOP' found in DO")
+        return False,fields
+    for i in range(start_ix, end_ix):
+        ret = parse_line(body.copy())
+    return ret,fields
 
 def swap(fields):
     if check_stack(2) != True:
@@ -386,6 +411,8 @@ Native_words = {
         # Conditional
         , 'IF'       : if_cond          \
         , 'ABORT"'   : abort_cond       \
+        # Flow control
+        , 'DO'       : do_loop          \
         # Stack manipulation
         , 'SWAP'     : swap             \
         , 'DUP'      : duplicate        \
